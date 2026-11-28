@@ -1,7 +1,7 @@
 // node test/logic.test.js
 const {
   WARN, isNight, nightPixelShift, rainLine, baseComment,
-  daysDiff, parseSince, everyLabel, parseCd, warnFrom, areaFrom,
+  daysDiff, parseSince, everyLabel, normalizeAiSince, parseCd, warnFrom, areaFrom,
   departInfo, pomodoroNext, budgetSummary, parseQuickInput, extractLifeFromMail, taskDaySummary,
 } = require("../board-logic.js");
 const { parseRemind, normalize } = require("../remind-parse.js");
@@ -74,14 +74,34 @@ eq(parseSince("枕カバー 2日に1回", "2026-11-20", normalize), { t: "枕カ
 eq(parseSince("排水溝 月に1回", "2026-11-20", normalize), { t: "排水溝", d: "2026-11-20", every: 30 }, "月に1回");
 eq(parseSince("フィルター 隔週", "2026-11-20", normalize), { t: "フィルター", d: "2026-11-20", every: 14 }, "隔週");
 eq(parseSince("健康診断 年に1回", "2026-11-20", normalize), { t: "健康診断", d: "2026-11-20", every: 365 }, "年に1回");
+eq(parseSince("キーボードの掃除　半年に一回", "2026-11-20", normalize), { t: "キーボードの掃除", d: "2026-11-20", every: 180 }, "半年に一回→180日");
+eq(parseSince("エアコン掃除 半年ごと", "2026-11-20", normalize), { t: "エアコン掃除", d: "2026-11-20", every: 180 }, "半年ごと→180日");
+eq(parseSince("換気扇 隔月", "2026-11-20", normalize), { t: "換気扇", d: "2026-11-20", every: 60 }, "隔月→60日");
+eq(parseSince("空気清浄機 季節ごと", "2026-11-20", normalize), { t: "空気清浄機", d: "2026-11-20", every: 90 }, "季節ごと→90日");
 eq(parseSince("水やり 1日おき", "2026-11-20", normalize), { t: "水やり", d: "2026-11-20", every: 2 }, "1日おき→2日");
 eq(parseSince("ビタミンB12", "2026-11-20", normalize), { t: "ビタミンB12", d: "2026-11-20", every: 0 }, "数字が名前の一部なら周期なし");
 eq(everyLabel(1), "毎日", "label 毎日");
 eq(everyLabel(7), "週に1回", "label 週1");
 eq(everyLabel(14), "2週間に1回", "label 2週間");
 eq(everyLabel(30), "月に1回", "label 月1");
+eq(everyLabel(180), "半年に1回", "label 半年1");
 eq(everyLabel(365), "年に1回", "label 年1");
 eq(everyLabel(10), "10日に1回", "label 10日");
+eq(
+  normalizeAiSince({ title: "キーボードの掃除", every: 180, last_done: "2026-11-20", unstarted: false }, "2026-11-20"),
+  { t: "キーボードの掃除", d: "2026-11-20", every: 180, hist: ["2026-11-20"] },
+  "normalizeAiSince 通常登録"
+);
+eq(
+  normalizeAiSince({ title: "エアコン掃除", every: 180, last_done: "2026-11-20", unstarted: true }, "2026-11-20"),
+  { t: "エアコン掃除", d: "2026-05-24", every: 180 },
+  "normalizeAiSince 未実施明示で即そろそろ"
+);
+eq(
+  normalizeAiSince({ title: "フィルター交換", every: 30, last_done: "2026-11-10", unstarted: false }, "2026-11-20"),
+  { t: "フィルター交換", d: "2026-11-10", every: 30, hist: ["2026-11-10"] },
+  "normalizeAiSince 過去実施日あり"
+);
 
 // parseCd & daysDiff
 eq(parseCd("旅行 12/20", "2026-11-20", normalize), { t: "旅行", d: "2026-12-20" }, "今年のカウントダウン");
@@ -127,6 +147,7 @@ eq(parseQuickInput("11/25までにゼミ資料を提出", qNow, parseRemind, nor
 eq(parseQuickInput("明日15時 歯医者", qNow, parseRemind, normalize).kind, "event", "クイック入力：予定");
 eq(parseQuickInput("1時間後に洗濯物を干すって教えて", qNow, parseRemind, normalize).kind, "remind", "クイック入力：リマインダー");
 eq(parseQuickInput("牛乳を買う", qNow, parseRemind, normalize), { kind: "task", title: "牛乳", due: "", shopping: true }, "クイック入力：買い物");
+eq(parseQuickInput("キーボードの掃除　半年に一回", qNow, parseRemind, normalize), { kind: "since", title: "キーボードの掃除", every: 180, lastDone: "2026-11-20" }, "クイック入力：ときどきやること");
 
 // extractLifeFromMail
 const life = extractLifeFromMail([

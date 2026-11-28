@@ -88,7 +88,7 @@
     return Math.round((new Date(toYmd + "T00:00:00") - new Date(fromYmd + "T00:00:00")) / 864e5);
   }
 
-  // 「シーツ交換 14日ごと」「枕カバー 2日に1回」「排水溝 月に1回」「布団干し 10」
+  // 「シーツ交換 14日ごと」「枕カバー 2日に1回」「キーボードの掃除 半年に一回」「排水溝 月に1回」「布団干し 10」
   function parseSince(text, todayStr, normalizeFn) {
     const s = normalizeFn ? normalizeFn(String(text || "")) : String(text || "");
     let every = 0, t = s;
@@ -97,6 +97,12 @@
     if (m && m.index > 0 && (m[2] || m[3] || /\s/.test(s.slice(m.index - 1, m.index + 1)))) {
       every = Number(m[1]) * unit(m[2]) + (m[3] === "おき" && unit(m[2]) === 1 ? 1 : 0);
       t = s.slice(0, m.index);
+    } else if (/半年(?:[にい]?\s*(?:1|一)\s*[回度]|ごと|毎|おき)?\s*$/.test(s)) {
+      every = 180; t = s.replace(/[\s、,]*半年(?:[にい]?\s*(?:1|一)\s*[回度]|ごと|毎|おき)?\s*$/, "");
+    } else if (/(?:四半期(?:ごと|毎|[にい]?\s*(?:1|一)\s*[回度])?|季節(?:ごと|毎)|シーズン(?:ごと|毎))\s*$/.test(s)) {
+      every = 90; t = s.replace(/[\s、,]*(?:四半期(?:ごと|毎|[にい]?\s*(?:1|一)\s*[回度])?|季節(?:ごと|毎)|シーズン(?:ごと|毎))\s*$/, "");
+    } else if (/隔月\s*$/.test(s)) {
+      every = 60; t = s.replace(/[\s、,]*隔月\s*$/, "");
     } else if (/(毎月|月[にい]?\s*(1|一)\s*[回度]?)\s*$/.test(s)) {
       every = 30; t = s.replace(/[\s、,]*(毎月|月[にい]?\s*(1|一)\s*[回度]?)\s*$/, "");
     } else if (/(毎週|週[にい]?\s*(1|一)\s*[回度]?)\s*$/.test(s)) {
@@ -112,10 +118,30 @@
 
   function everyLabel(n) {
     if (n === 1) return "毎日";
+    if (n === 180) return "半年に1回";
     if (n % 365 === 0) return n === 365 ? "年に1回" : n / 365 + "年に1回";
     if (n % 30 === 0) return n === 30 ? "月に1回" : n / 30 + "か月に1回";
     if (n % 7 === 0) return n === 7 ? "週に1回" : n / 7 + "週間に1回";
     return n + "日に1回";
+  }
+
+  // Gemini の since 構造化応答を「ときどきやること」アイテム形式へ正規化
+  function normalizeAiSince(aiRes, todayStr) {
+    if (!aiRes) return null;
+    const t = String(aiRes.title || aiRes.t || "").trim().slice(0, 60);
+    if (!t) return null;
+    const evNum = Math.round(Number(aiRes.every) || 0);
+    const every = evNum > 0 ? Math.min(3650, evNum) : 0;
+    const rawD = String(aiRes.last_done || aiRes.d || "").trim().slice(0, 10);
+    let d = /^\d{4}-\d{2}-\d{2}$/.test(rawD) ? rawD : todayStr;
+    if (aiRes.unstarted && every > 0 && d === todayStr) {
+      const base = new Date(todayStr + "T00:00:00");
+      base.setDate(base.getDate() - every);
+      d = ymd(base);
+    }
+    const item = { t, d, every };
+    if (!aiRes.unstarted) item.hist = [d];
+    return item;
   }
 
   // 「旅行 12/20」「誕生日 1月5日」「卒業 2027/3/20」。年がなく、今年の日付が過ぎていれば来年
@@ -223,6 +249,12 @@
         return { kind: "expense", amount, category: cat, memo };
       }
     }
+    // 1.5 周期つき「ときどきやること」（「キーボードの掃除 半年に一回」「シーツ交換 14日ごと」など）
+    if (/(?:ごと|毎|おき|に\s*(?:1|一)\s*[回度]|半年|隔週|隔月|四半期|季節ごと|毎週|毎月|毎年)\s*$/.test(norm)) {
+      const todayStr = ymd(nowArg ? new Date(nowArg) : new Date());
+      const sp = parseSince(norm, todayStr);
+      if (sp && sp.every > 0) return { kind: "since", title: sp.t, every: sp.every, lastDone: todayStr };
+    }
     // 2. 締切つきタスク（「〜までに」「締切」）
     if (/までに|締切|締め切り|提出|タスク/.test(norm)) {
       const r = parseRemindFn ? parseRemindFn(norm.replace(/までに/g, "に"), nowArg) : null;
@@ -312,7 +344,7 @@
     WARN, PREFS,
     isNight, nightPixelShift,
     rainLine, baseComment,
-    daysDiff, parseSince, everyLabel, parseCd,
+    daysDiff, parseSince, everyLabel, normalizeAiSince, parseCd,
     warnFrom, areaFrom,
     departInfo, pomodoroNext, budgetSummary, parseQuickInput, extractLifeFromMail, taskDaySummary,
   };

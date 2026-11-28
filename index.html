@@ -534,12 +534,14 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
         <h2 style="margin-top:22px">カウントダウン</h2>
         <ul class="since-list" id="cdList"></ul>
         <form class="rm-row" id="cdForm" autocomplete="off"><input type="text" id="cdText" placeholder="例：旅行 12/20" enterkeyhint="done" aria-label="カウントダウン" style="flex:1;min-width:0"><button class="btn" type="submit">追加</button></form>
+        <p class="rm-msg" id="cdMsg"></p>
       </div>
       <div class="col">
         <h2>タスク <small><span id="rCount"></span> <button class="link-btn" type="button" id="openTaskCal">月のカレンダー</button></small></h2>
         <div class="progress"><i id="rBar"></i></div>
         <ul class="chk-list" id="routines"><li class="empty">読み込み中…</li></ul>
-        <form class="rm-row" id="sinceForm" autocomplete="off" style="margin-top:6px"><input type="text" id="sinceText" placeholder="ときどきやること追加（例：枕カバー 2日に1回）" enterkeyhint="done" aria-label="ときどきやること" style="flex:1;min-width:0"><button class="btn" type="submit">追加</button></form>
+        <form class="rm-row" id="sinceForm" autocomplete="off" style="margin-top:6px"><input type="text" id="sinceText" placeholder="ときどきやること追加（例：キーボードの掃除 半年に1回）" enterkeyhint="done" aria-label="ときどきやること" style="flex:1;min-width:0"><button class="btn" type="submit">追加</button></form>
+        <p class="rm-msg" id="sinceMsg"></p>
       </div>
       <div class="col c3">
         <h2>メール <small id="mailCount"></small></h2>
@@ -592,7 +594,8 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
         <div class="tool-head"><h2>メモ・買い物 <small id="memoCount"></small></h2><button class="tool-x" type="button" aria-label="大きくする"><svg class="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg><svg class="i-close" viewBox="0 0 24 24"><path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6"/></svg></button></div>
         <div class="tool-body">
           <div class="task-tabs" id="taskTabs" hidden></div>
-          <form class="rm-row" id="memoForm" autocomplete="off"><input type="text" id="memoText" placeholder="例：牛乳" enterkeyhint="done" aria-label="メモ" style="flex:1;min-width:0"><button class="btn" type="submit">追加</button></form>
+          <form class="rm-row" id="memoForm" autocomplete="off"><input type="text" id="memoText" placeholder="例：牛乳／金曜までにES提出" enterkeyhint="done" aria-label="メモ" style="flex:1;min-width:0"><button class="btn" type="submit">追加</button></form>
+          <p class="rm-msg" id="memoMsg"></p>
           <ul class="chk-list" id="memoList"></ul>
           <div class="seg memo-sug" id="memoSug" aria-label="いつもの買い物"></div>
         </div>
@@ -812,14 +815,16 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
 <div class="sheet-bg" id="quickBg" hidden>
   <form class="sheet" id="quickForm" autocomplete="off">
     <h2>すぐ書く <small id="qKindTag"></small></h2>
-    <div class="rm-row"><input type="text" id="qText" placeholder="例：昼ごはん 850円／金曜までにES提出／明日15時 歯医者／牛乳" enterkeyhint="done" aria-label="すぐ書く"><button class="btn mic" type="button" id="qMic" hidden aria-pressed="false" aria-label="声で入力">🎤</button></div>
+    <div class="rm-row"><input type="text" id="qText" placeholder="例：キーボードの掃除 半年に1回／明日15時 歯医者／昼ごはん 850円／牛乳" enterkeyhint="done" aria-label="すぐ書く"><button class="btn mic" type="button" id="qMic" hidden aria-pressed="false" aria-label="声で入力">🎤</button></div>
     <div class="seg" id="qKindSeg">
       <button class="btn" type="button" data-qk="task">タスク</button>
+      <button class="btn" type="button" data-qk="since">ときどき</button>
       <button class="btn" type="button" data-qk="event">予定</button>
       <button class="btn" type="button" data-qk="remind">リマインダー</button>
+      <button class="btn" type="button" data-qk="countdown">カウントダウン</button>
       <button class="btn" type="button" data-qk="expense">支出</button>
     </div>
-    <p class="note" id="qPreview">入力すると種類（支出・タスク・予定・リマインダー）を自動で判別します。</p>
+    <p class="note" id="qPreview">入力すると種類（タスク・ときどき・予定・リマインダー・カウントダウン・支出）を自動で判別します。</p>
     <p class="rm-msg" id="qMsg"></p>
     <div class="rm-row"><button class="btn primary" type="submit" id="qSave">登録</button><button class="btn" type="button" id="qClose">閉じる</button></div>
   </form>
@@ -858,15 +863,15 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
   window.addEventListener("resize", check);
 })();
 </script>
-<script src="remind-parse.js?v=2026-11-20_2223"></script>
-<script src="gomi.js?v=2026-11-20_2223"></script>
-<script src="sun.js?v=2026-11-20_2223"></script>
-<script src="board-logic.js?v=2026-11-20_2223"></script>
+<script src="remind-parse.js?v=2026-11-29_0018"></script>
+<script src="gomi.js?v=2026-11-29_0018"></script>
+<script src="sun.js?v=2026-11-29_0018"></script>
+<script src="board-logic.js?v=2026-11-29_0018"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const WD = ["日","月","火","水","木","金","土"];
-  const VERSION = "2026-11-20 22:23";
+  const VERSION = "2026-11-29 00:18";
   const PHOTO_EVERY = 5 * 60 * 1000;   // 写真を切り替える間隔（設定がないとき）
   function photoEvery() { const m = Number(cfg && cfg.photoMin); return m > 0 ? m * 60000 : PHOTO_EVERY; }
   const IDLE_BACK = 3 * 60 * 1000;     // さわらないと1枚目に戻るまでの時間
@@ -1447,7 +1452,7 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
 
   function render() {
     renderWeather(); renderCalendar(); renderReminders(); renderMemos(); renderWeek();
-    $("aiTag").textContent = data && data.ai ? "AI が読み取ります" : "";
+    $("aiTag").textContent = data && data.google && data.google.gemini ? "Gemini が読み取ります" : (data && data.ai ? "AI が読み取ります" : "");
     if (!rtDraft) renderRtEditor();
     renderRoutines(); renderNews(); renderMail(); renderMailPrefs();
     renderLifeMail(); renderExpenses(); renderGoogleHub();
@@ -2177,6 +2182,30 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
   }
   drawTimers();
 
+  /* ---------- Gemini 入力解析（裏方 GAS 経由。未設定・失敗時はローカルルールへ自動フォールバック） ---------- */
+  function hasGemini() { return !DEMO && !!(data && data.google && data.google.gemini); }
+  async function aiParse(mode, text) {
+    if (!hasGemini()) return null;
+    try {
+      const r = await callWrite({ action: "parse", mode, text });
+      if (r && r.ok && r.ai) return r;
+    } catch (e) {}
+    return null;
+  }
+  function applyClientActions(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    list.forEach((a) => {
+      if (!a || !a.type) return;
+      if (a.type === "since" && window.BoardLogic) {
+        const it = BoardLogic.normalizeAiSince(a, today);
+        if (it) saveSince(sinceItems().concat([it]));
+      } else if (a.type === "countdown") {
+        const t = String(a.title || "").trim(), d = String(a.date || "").trim();
+        if (t && /^\d{4}-\d{2}-\d{2}$/.test(d)) saveCd(cdItems().concat([{ t, d }]));
+      }
+    });
+  }
+
   /* ---------- アシスタント（ことばで頼む） ---------- */
   function asLog(who, text) { const d = el("div", who, text); $("asLog").prepend(d); while ($("asLog").children.length > 8) $("asLog").lastChild.remove(); }
   try { $("asSpeak").checked = !!store.get("ouchi.speak"); } catch (e) {}
@@ -2224,6 +2253,7 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
       if (!r.ok) throw new Error(r.error === "unknown_action" ? "裏方（Apps Script）の更新が必要です" : r.error);
       asReply(r.reply || "わかりました。");
       if (r.timer) addTimer(r.timer.seconds, r.timer.label);
+      if (r.clientActions) applyClientActions(r.clientActions);
       if (r.changed) { clearMonthCache(); refresh(); }
     } catch (e) { asReply("できませんでした：" + e.message); }
   }
@@ -2311,11 +2341,34 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
   function parseSince(text) { return window.BoardLogic.parseSince(text, today, window.normalizeJa); }
   const everyLabel = window.BoardLogic.everyLabel;
   function renderSince() { renderRoutines(); }
-  $("sinceForm").addEventListener("submit", (e) => {
+  $("sinceForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const it = parseSince($("sinceText").value); if (!it) return;
-    it.hist = [today];
-    $("sinceText").value = ""; saveSince(sinceItems().concat([it]));
+    const raw = $("sinceText").value.trim(), msg = $("sinceMsg");
+    if (!raw) return;
+    msg.className = "rm-msg";
+    const btn = $("sinceForm").querySelector('button[type="submit"]');
+    let it = null, byAi = false;
+    if (hasGemini()) {
+      if (btn) btn.disabled = true;
+      msg.textContent = "Gemini で読み取っています…";
+      const ai = await aiParse("since", raw);
+      if (ai && window.BoardLogic) {
+        it = BoardLogic.normalizeAiSince(ai, today);
+        if (it) byAi = true;
+      }
+      if (btn) btn.disabled = false;
+    }
+    if (!it) {
+      it = parseSince(raw);
+      if (it) it.hist = [today];
+    }
+    if (!it) { msg.textContent = "うまく読み取れませんでした。"; msg.classList.add("err"); return; }
+    $("sinceText").value = "";
+    saveSince(sinceItems().concat([it]));
+    const cyc = it.every ? `（${everyLabel(it.every)}）` : "";
+    const diff = daysSince(it.d);
+    const st = diff <= 0 ? "きょう済" : `${diff}日前` + (it.every && diff >= it.every ? "・そろそろ" : "");
+    msg.textContent = `${byAi ? "Gemini で" : ""}追加しました：${it.t}${cyc}・${st}`;
   });
 
   /* ---------- いまの気温（毎時の予報のうち、いまの時刻のもの） ---------- */
@@ -2586,10 +2639,26 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
     });
   }
   function cdSoon() { return cdItems().map((x) => ({ x, n: daysUntil(x.d) })).filter((y) => y.n >= 0 && y.n <= 7).sort((a, b) => a.n - b.n); }
-  $("cdForm").addEventListener("submit", (e) => {
+  $("cdForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const it = parseCd($("cdText").value); if (!it) { $("cdText").select(); return; }
+    const raw = $("cdText").value.trim(), msg = $("cdMsg");
+    if (!raw) return;
+    msg.className = "rm-msg";
+    const btn = $("cdForm").querySelector('button[type="submit"]');
+    let it = null, byAi = false;
+    if (hasGemini()) {
+      if (btn) btn.disabled = true;
+      msg.textContent = "Gemini で読み取っています…";
+      const ai = await aiParse("countdown", raw);
+      if (ai && ai.title && /^\d{4}-\d{2}-\d{2}$/.test(ai.date || "")) {
+        it = { t: ai.title, d: ai.date }; byAi = true;
+      }
+      if (btn) btn.disabled = false;
+    }
+    if (!it) it = parseCd(raw);
+    if (!it) { msg.textContent = "日付を読み取れませんでした（例：旅行 12/20）。"; msg.classList.add("err"); $("cdText").select(); return; }
     $("cdText").value = ""; saveCd(cdItems().concat([it]));
+    msg.textContent = `${byAi ? "Gemini で" : ""}追加しました：${it.t}（${it.d}）`;
   });
   renderCd();
 
@@ -3021,9 +3090,24 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
       }
     }).catch(() => { $("statusText").textContent = "メモを保存できませんでした"; refresh(); });
   }
-  $("memoForm").addEventListener("submit", (ev) => {
+  $("memoForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const raw = $("memoText").value.trim(); if (!raw || !data) return;
+    const raw = $("memoText").value.trim(), msg = $("memoMsg");
+    if (!raw || !data) return;
+    msg.className = "rm-msg";
+    const btn = $("memoForm").querySelector('button[type="submit"]');
+    if (hasGemini()) {
+      if (btn) btn.disabled = true;
+      msg.textContent = "Gemini で読み取っています…";
+      const ai = await aiParse("task", raw);
+      if (btn) btn.disabled = false;
+      if (ai && Array.isArray(ai.items) && ai.items.length) {
+        $("memoText").value = "";
+        ai.items.forEach((it) => addMemo(it.title, it.due || ""));
+        msg.textContent = `Gemini で追加しました：${ai.items.map((it) => it.title + (it.due ? `（${it.due}まで）` : "")).join("・")}`;
+        return;
+      }
+    }
     let text = raw, due = "";
     if (window.BoardLogic && /までに|締切/.test(raw)) {
       const q = BoardLogic.parseQuickInput(raw, new Date(), window.parseRemind, window.normalizeJa);
@@ -3031,6 +3115,7 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
     }
     $("memoText").value = "";
     addMemo(text, due);
+    msg.textContent = "";
   });
 
   /* ---------- Gmail 生活インボックス（宅配・引き落とし） ---------- */
@@ -3111,7 +3196,7 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
       ["Google マップ", trCount ? `取得中（${trCount}件の予定）` : "場所つき予定で自動計算", true],
       ["Google ToDo", g.tasks ? `${getTaskLists().length}リスト連携中` : "Tasks API で複数リスト化", !!g.tasks],
       ["3秒家計簿フォーム", g.formUrl ? "作成済み" : "setupGoogleApps で作成", !!g.formUrl],
-      ["ドライブ × Gemini", g.gemini ? "画像/PDF読取 有効" : "GEMINI_API_KEY で有効化", !!g.gemini],
+      ["Gemini AI", g.gemini ? `有効（${g.geminiModel || "gemini-2.5-flash"}・入力/アシスタント/画像）` : "未設定（GAS の GEMINI_API_KEY で有効化）", !!g.gemini],
     ].forEach(([name, st, on]) => {
       const d = el("div", "g-stat"); d.append(el("b", null, name), el("span", on ? "ok" : "off", st)); grid.append(d);
     });
@@ -3154,7 +3239,7 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
     } catch (e) { msg.textContent = e.message; msg.classList.add("err"); }
   });
 
-  /* ---------- クイック入力モーダル（どの画面からも1タップで支出・タスク・予定・リマインダーを登録） ---------- */
+  /* ---------- クイック入力モーダル（どの画面からも1タップで支出・タスク・ときどき・予定・リマインダー・カウントダウンを登録） ---------- */
   let qKindOverride = "";
   function openQuick() {
     qKindOverride = ""; $("qText").value = ""; $("qMsg").textContent = ""; $("qMsg").className = "rm-msg";
@@ -3162,17 +3247,40 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
   }
   function syncQuickSeg(k) { [...$("qKindSeg").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qk === k))); }
   function parseQuickNow() {
-    const p = window.BoardLogic ? BoardLogic.parseQuickInput($("qText").value, new Date(), window.parseRemind, window.normalizeJa) : null;
+    const raw = $("qText").value.trim();
+    if (!raw) return null;
+    if (qKindOverride === "since") {
+      const sp = parseSince(raw);
+      return sp ? { kind: "since", title: sp.t, every: sp.every, lastDone: today } : { kind: "since", title: raw, every: 0, lastDone: today };
+    }
+    if (qKindOverride === "countdown") {
+      const cp = parseCd(raw);
+      return cp ? { kind: "countdown", title: cp.t, date: cp.d } : { kind: "countdown", title: raw, date: "" };
+    }
+    const p = window.BoardLogic ? BoardLogic.parseQuickInput(raw, new Date(), window.parseRemind, window.normalizeJa) : null;
     if (!p) return null;
     if (qKindOverride) p.kind = qKindOverride;
     return p;
   }
   function updateQuickPreview() {
-    const p = parseQuickNow();
-    const names = { task: "タスク（Google ToDo）", event: "予定（Google カレンダー）", remind: "リマインダー", expense: "支出（家計簿）" };
-    if (!p) { $("qKindTag").textContent = ""; syncQuickSeg(""); $("qPreview").textContent = "入力すると種類（支出・タスク・予定・リマインダー）を自動で判別します。"; return; }
-    syncQuickSeg(p.kind); $("qKindTag").textContent = names[p.kind] || "";
+    const p = parseQuickNow(), aiOn = hasGemini();
+    const names = { task: "タスク（Google ToDo）", since: "ときどきやること", event: "予定（Google カレンダー）", remind: "リマインダー", countdown: "カウントダウン", expense: "支出（家計簿）" };
+    if (!p) {
+      $("qKindTag").textContent = aiOn ? "Gemini 対応" : ""; syncQuickSeg("");
+      $("qPreview").textContent = aiOn
+        ? "登録を押すと Gemini が種類（タスク・ときどき・予定・リマインダー・カウントダウン・支出）と内容を自動判別します。"
+        : "入力すると種類（タスク・ときどき・予定・リマインダー・カウントダウン・支出）を自動で判別します。";
+      return;
+    }
+    syncQuickSeg(p.kind);
+    $("qKindTag").textContent = (names[p.kind] || "") + (aiOn ? " ・ Gemini" : "");
+    if (aiOn && !qKindOverride) {
+      $("qPreview").textContent = "登録を押すと Gemini が内容を解析・分類して登録します（下で種類を固定することもできます）。";
+      return;
+    }
     if (p.kind === "expense") $("qPreview").textContent = `家計簿に記録：${p.category || "その他"} ¥${(p.amount || 0).toLocaleString()}（${p.memo || $("qText").value.trim()}）`;
+    else if (p.kind === "since") $("qPreview").textContent = `ときどきやることに追加：「${p.title || $("qText").value.trim()}」${p.every ? "（" + everyLabel(p.every) + "）" : ""}`;
+    else if (p.kind === "countdown") $("qPreview").textContent = `カウントダウンに追加：「${p.title || $("qText").value.trim()}」${p.date ? "（" + p.date + "）" : "（日付は登録時に解析）"}`;
     else if (p.kind === "event") $("qPreview").textContent = `予定に登録：${p.start ? dayStr(p.start) + (p.allDay ? " 終日" : " " + hm(p.start)) : "明日"}「${p.title || $("qText").value.trim()}」`;
     else if (p.kind === "remind") $("qPreview").textContent = `リマインダー：${p.start ? dayStr(p.start) + " " + hm(p.start) : "明日 9:00"}「${p.title || $("qText").value.trim()}」`;
     else $("qPreview").textContent = `Google ToDo に追加：「${p.title || $("qText").value.trim()}」${p.due ? "（締切 " + p.due + "）" : ""}`;
@@ -3184,28 +3292,88 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
   $("qKindSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; qKindOverride = b.dataset.qk; updateQuickPreview(); });
   $("quickForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const p = parseQuickNow(), msg = $("qMsg"); msg.className = "rm-msg";
+    const raw = $("qText").value.trim(), msg = $("qMsg"); msg.className = "rm-msg";
+    if (!raw) { msg.textContent = "内容を入力してください。"; msg.classList.add("err"); return; }
+    let p = parseQuickNow();
+    if (hasGemini()) {
+      $("qSave").disabled = true; msg.textContent = "Gemini で解析しています…";
+      const aiMode = qKindOverride && qKindOverride !== "expense" ? qKindOverride : "quick";
+      const ai = await aiParse(aiMode, raw);
+      $("qSave").disabled = false;
+      if (ai) {
+        const k = qKindOverride || ai.kind || aiMode;
+        if (k === "since" && window.BoardLogic) {
+          const it = BoardLogic.normalizeAiSince(ai, today);
+          if (it) {
+            saveSince(sinceItems().concat([it]));
+            $("sinceMsg").textContent = `Gemini で追加しました：${it.t}${it.every ? "（" + everyLabel(it.every) + "）" : ""}`;
+            $("quickBg").hidden = true; return;
+          }
+        } else if (k === "countdown") {
+          if (ai.title && /^\d{4}-\d{2}-\d{2}$/.test(ai.date || "")) {
+            saveCd(cdItems().concat([{ t: ai.title, d: ai.date }]));
+            $("cdMsg").textContent = `Gemini で追加しました：${ai.title}（${ai.date}）`;
+            $("quickBg").hidden = true; return;
+          }
+        } else if (k === "task") {
+          const items = Array.isArray(ai.items) && ai.items.length ? ai.items : (ai.title ? [{ title: ai.title, due: ai.due || "", shopping: !!ai.shopping }] : []);
+          if (items.length) {
+            const lists = getTaskLists();
+            items.forEach((it) => {
+              const target = it.shopping ? (lists.find((l) => /買い物/.test(l.title)) || currentTaskList()) : currentTaskList();
+              addMemo(it.title, it.due || "", target.id);
+            });
+            $("quickBg").hidden = true; return;
+          }
+        } else if (k === "expense" && ai.amount > 0) {
+          p = { kind: "expense", amount: ai.amount, category: ai.category || "その他", memo: ai.title || raw };
+        } else if (k === "event" || k === "remind") {
+          const st = ai.start ? new Date(ai.start + ":00") : null;
+          p = {
+            kind: k,
+            title: ai.title || raw,
+            start: st && !isNaN(st) ? st : null,
+            allDay: k === "event" ? !!ai.all_day : false,
+            minutes: ai.minutes || (k === "remind" ? 30 : 60),
+            location: ai.location || "",
+          };
+        }
+      }
+    }
     if (!p) { msg.textContent = "内容を入力してください。"; msg.classList.add("err"); return; }
+    if (p.kind === "since") {
+      const it = { t: p.title || raw, d: p.lastDone || today, every: Number(p.every) || 0, hist: [p.lastDone || today] };
+      saveSince(sinceItems().concat([it]));
+      $("sinceMsg").textContent = `追加しました：${it.t}${it.every ? "（" + everyLabel(it.every) + "）" : ""}`;
+      $("quickBg").hidden = true; return;
+    }
+    if (p.kind === "countdown") {
+      const cp = p.date ? { t: p.title || raw, d: p.date } : parseCd(raw);
+      if (!cp) { msg.textContent = "日付（例：12/20）を含めてください。"; msg.classList.add("err"); return; }
+      saveCd(cdItems().concat([cp]));
+      $("quickBg").hidden = true; return;
+    }
     if (p.kind === "task") {
       const lists = getTaskLists();
       const target = p.shopping ? (lists.find((l) => /買い物/.test(l.title)) || currentTaskList()) : currentTaskList();
-      addMemo(p.title || $("qText").value.trim(), p.due || "", target.id);
+      addMemo(p.title || raw, p.due || "", target.id);
       $("quickBg").hidden = true; return;
     }
     if (p.kind === "expense") {
-      const amt = p.amount || Number(String($("qText").value).replace(/[^\d]/g, "")) || 0;
+      const amt = p.amount || Number(String(raw).replace(/[^\d]/g, "")) || 0;
       if (!amt) { msg.textContent = "金額（例：850円）を含めてください。"; msg.classList.add("err"); return; }
-      $("expAmt").value = String(amt); $("expCat").value = p.category || "その他"; $("expMemo").value = p.memo || $("qText").value.trim();
+      $("expAmt").value = String(amt); $("expCat").value = p.category || "その他"; $("expMemo").value = p.memo || raw;
       $("expForm").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       $("quickBg").hidden = true; return;
     }
     if (DEMO) { msg.textContent = "登録しました（試し表示）。"; setTimeout(() => { $("quickBg").hidden = true; }, 600); return; }
     const d = p.start || (() => { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); return t; })();
-    const title = p.title || $("qText").value.trim();
+    const title = p.title || raw;
     $("qSave").disabled = true; msg.textContent = "登録しています…";
     try {
-      const q = p.kind === "remind" ? { action: "remind", title, start: d.toISOString() }
-        : { action: "event", title, start: d.toISOString(), allday: p.allDay ? "1" : "0", date: ymd(d) };
+      const q = p.kind === "remind"
+        ? { action: "remind", title, start: d.toISOString(), minutes: String(p.minutes || 30) }
+        : { action: "event", title, start: d.toISOString(), allday: p.allDay ? "1" : "0", date: ymd(d), minutes: String(p.minutes || 60), location: p.location || "" };
       const r = await callWrite(q);
       if (!r.ok) throw new Error(r.error);
       if (p.kind === "event") clearMonthCache();
@@ -3262,21 +3430,39 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
     const what = el("input", "what-in"); what.type = "text"; what.placeholder = "登録する内容"; what.setAttribute("aria-label", "登録する内容");
     const when = el("input"); when.type = "datetime-local"; when.setAttribute("aria-label", "日時");
     const rowWhen = el("div", "rm-row"); rowWhen.append(when);
-    let allDay = null;
+    let allDay = null, locIn = null;
     if (kind === "ev") {
       allDay = el("input"); allDay.type = "checkbox";
       const lab = el("label", "allday"); lab.append(allDay, "終日"); rowWhen.append(lab);
+      locIn = el("input"); locIn.type = "text"; locIn.placeholder = "場所（任意・出発逆算に利用）"; locIn.setAttribute("aria-label", "場所"); locIn.hidden = true;
     }
     const add = el("button", "btn primary", o.button); add.type = "submit";
+    const aiBtn = el("button", "btn", "AIで読取"); aiBtn.type = "button";
     const clear = el("button", "btn", "やめる"); clear.type = "button";
-    const row2 = el("div", "rm-row"); row2.append(add, clear);
-    const preview = el("div", "rm-preview"); preview.hidden = true; preview.append(what, rowWhen, row2);
+    const row2 = el("div", "rm-row wrap"); row2.append(add, aiBtn, clear);
+    const preview = el("div", "rm-preview"); preview.hidden = true;
+    if (locIn) preview.append(what, locIn, rowWhen, row2); else preview.append(what, rowWhen, row2);
     const msg = el("div", "rm-msg"); msg.id = kind + "Msg";
     form.append(row1, preview, msg); $(kind + "FormBox").append(form);
 
-    let parsed = null;
+    let parsed = null, manualEdit = false, evMinutes = kind === "ev" ? 60 : 30;
+    [what, when, allDay, locIn].filter(Boolean).forEach((inp) => inp.addEventListener("input", () => { manualEdit = true; }));
+    if (allDay) allDay.addEventListener("change", () => { manualEdit = true; });
+    function applyAiToPreview(ai) {
+      if (!ai) return false;
+      if (ai.title) what.value = ai.title;
+      if (ai.start) when.value = ai.start;
+      if (allDay) allDay.checked = !!ai.all_day;
+      if (ai.minutes) evMinutes = Number(ai.minutes) || (kind === "ev" ? 60 : 30);
+      if (locIn) { locIn.value = ai.location || ""; locIn.hidden = !locIn.value; }
+      manualEdit = true;
+      return !!(ai.title && ai.start);
+    }
     function update() {
       msg.textContent = ""; msg.className = "rm-msg";
+      manualEdit = false; evMinutes = kind === "ev" ? 60 : 30;
+      if (locIn) { locIn.value = ""; locIn.hidden = true; }
+      aiBtn.hidden = !hasGemini();
       if (!text.value.trim()) { preview.hidden = true; parsed = null; return; }
       parsed = window.parseRemind(text.value);
       preview.hidden = false;
@@ -3284,28 +3470,55 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
       if (parsed.found) { when.value = toLocalInput(parsed.start); if (allDay) allDay.checked = !parsed.timeGiven; }
       else {
         if (!when.value) { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); when.value = toLocalInput(t); }
-        msg.textContent = "日時が読み取れなかったので、下で選んでください。";
+        msg.textContent = hasGemini() ? "登録（または「AIで読取」）を押すと Gemini が日時と内容を読み取ります。" : "日時が読み取れなかったので、下で選んでください。";
       }
     }
     text.addEventListener("input", update);
-    clear.addEventListener("click", () => { text.value = ""; what.value = ""; when.value = ""; update(); });
+    aiBtn.addEventListener("click", async () => {
+      const raw = text.value.trim(); if (!raw || !hasGemini()) return;
+      msg.className = "rm-msg"; msg.textContent = "Gemini で読み取っています…"; aiBtn.disabled = true; add.disabled = true;
+      const ai = await aiParse(kind === "ev" ? "event" : "remind", raw);
+      aiBtn.disabled = false; add.disabled = false;
+      if (ai && applyAiToPreview(ai)) {
+        msg.textContent = "Gemini で読み取りました。内容を確認して登録してください。";
+      } else {
+        msg.textContent = "日時を読み取れませんでした。下で選んでください。"; msg.classList.add("err");
+      }
+    });
+    clear.addEventListener("click", () => { text.value = ""; what.value = ""; when.value = ""; if (locIn) { locIn.value = ""; locIn.hidden = true; } update(); });
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       if (!parsed && text.value.trim()) update();
-      const title = what.value.trim(), d = new Date(when.value), isAllDay = !!(allDay && allDay.checked);
       msg.className = "rm-msg";
+      // 常時 Gemini 解析：プレビュー欄を手動編集していなければ送信時に Gemini で正確に構造化する
+      if (hasGemini() && !manualEdit && text.value.trim()) {
+        add.disabled = true; aiBtn.disabled = true; msg.textContent = "Gemini で読み取っています…";
+        const ai = await aiParse(kind === "ev" ? "event" : "remind", text.value.trim());
+        add.disabled = false; aiBtn.disabled = false;
+        if (ai) {
+          const okAi = applyAiToPreview(ai);
+          if (!okAi) {
+            msg.textContent = "Gemini でも日時が特定できませんでした。下で日時を選んで再度登録してください。";
+            msg.classList.add("err");
+            return;
+          }
+        }
+      }
+      const title = what.value.trim(), d = new Date(when.value), isAllDay = !!(allDay && allDay.checked);
       if (!title) { msg.textContent = "内容を入れてください。"; msg.classList.add("err"); what.focus(); return; }
       if (isNaN(d)) { msg.textContent = "日時を選んでください。"; msg.classList.add("err"); return; }
-      const label = `${dayStr(d)}${isAllDay ? "" : " " + hm(d)}「${title}」`;
+      const loc = locIn ? locIn.value.trim() : "";
+      const label = `${dayStr(d)}${isAllDay ? "" : " " + hm(d)}「${title}」${loc ? "（" + loc + "）" : ""}`;
       if (DEMO) { msg.textContent = `登録しました（試し表示）：${label}`; return; }
       add.disabled = true; msg.textContent = "登録しています…";
       try {
-        const q = kind === "rm" ? { action: "remind", title, start: d.toISOString() }
-          : { action: "event", title, start: d.toISOString(), allday: isAllDay ? "1" : "0", date: ymd(d) };
+        const q = kind === "rm"
+          ? { action: "remind", title, start: d.toISOString(), minutes: String(evMinutes || 30) }
+          : { action: "event", title, start: d.toISOString(), allday: isAllDay ? "1" : "0", date: ymd(d), minutes: String(evMinutes || 60), location: loc };
         const r = await callWrite(q);
         if (!r.ok) throw new Error(r.error === "unknown_action" ? "裏方（Apps Script）の更新が必要です" : r.error);
         msg.textContent = `登録しました：${label}` + (kind === "rm" ? "。その時刻に通知が届きます。" : "");
-        text.value = ""; what.value = ""; when.value = ""; preview.hidden = true; parsed = null;
+        text.value = ""; what.value = ""; when.value = ""; if (locIn) { locIn.value = ""; locIn.hidden = true; } preview.hidden = true; parsed = null; manualEdit = false;
         if (kind === "ev") clearMonthCache();
         refresh();
       } catch (e) { msg.textContent = "登録できませんでした：" + e.message; msg.classList.add("err"); }
@@ -3327,8 +3540,10 @@ select.sel-in { font: inherit; font-size: 15px; color: var(--ink); background: r
     });
     return {
       prefillDate(ymdStr) {
-        text.value = ""; parsed = null; preview.hidden = false; msg.textContent = "";
+        text.value = ""; parsed = null; manualEdit = true; evMinutes = kind === "ev" ? 60 : 30;
+        preview.hidden = false; msg.textContent = ""; aiBtn.hidden = !hasGemini();
         what.value = ""; when.value = `${ymdStr}T09:00`; if (allDay) allDay.checked = true;
+        if (locIn) { locIn.value = ""; locIn.hidden = false; }
         what.scrollIntoView({ behavior: "smooth", block: "center" });
         setTimeout(() => what.focus(), 180);
       },

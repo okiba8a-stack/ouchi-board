@@ -84,6 +84,7 @@ function dispatchAction_(p, isPost) {
     case 'mark': return remindMark_(p.id, flag_(p.on));
     case 'scenic': return scenic_();
     case 'say': return say_(p.text);
+    case 'parse': return parseInput_(p.mode, p.text);
     case 'memoAdd': return memoAdd_(p.text);
     case 'memoSet': return memoSet_(p.id, flag_(p.on));
     case 'memoDel': return memoDel_(p.id);
@@ -102,7 +103,7 @@ function dispatchAction_(p, isPost) {
     case 'photoDelete': return photoDelete_(p.id);
     case 'edit': return editItem_(p);
     case 'delete': return deleteItem_(p);
-    case 'event': return event_(p.title, p.start, flag_(p.allday), p.date);
+    case 'event': return event_(p.title, p.start, flag_(p.allday), p.date, Number(p.minutes || 60), p.location);
     case 'photo': return photo_(p.id);
     case 'month': return month_(p.ym);
     case 'taskMonth': return taskMonth_(p.ym);
@@ -194,6 +195,7 @@ function board_(dateStr) {
       tasks: useTasks_(),
       formUrl: PROPS_.getProperty('EXPENSE_FORM_URL') || '',
       gemini: !!PROPS_.getProperty('GEMINI_API_KEY'),
+      geminiModel: GEMINI_MODEL,
       inboxFolderUrl: PROPS_.getProperty('INBOX_FOLDER_URL') || '',
     },
     ai: !!(PROPS_.getProperty('GEMINI_API_KEY') || PROPS_.getProperty('ANTHROPIC_API_KEY')),
@@ -541,18 +543,24 @@ function remindMark_(id, on) {
 
 /* ---------- 予定の追加（メインのカレンダー） ---------- */
 
-function event_(title, startIso, allDay, date) {
+function event_(title, startIso, allDay, date, minutes, location) {
   title = String(title || '').trim();
   if (!title) throw new Error('内容が空です');
   const cal = CalendarApp.getDefaultCalendar();
+  const loc = String(location || '').trim().slice(0, 120);
+  const opt = loc ? { location: loc } : undefined;
   if (allDay) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new Error('日付が読めません');
     // 正午を渡して、時差で日付がずれないようにする
-    cal.createAllDayEvent(title, new Date(date + 'T12:00:00+09:00'));
+    if (opt) cal.createAllDayEvent(title, new Date(date + 'T12:00:00+09:00'), opt);
+    else cal.createAllDayEvent(title, new Date(date + 'T12:00:00+09:00'));
   } else {
     const start = new Date(startIso);
     if (isNaN(start)) throw new Error('日時が読めません');
-    cal.createEvent(title, start, new Date(start.getTime() + 60 * 60000));
+    const dur = Math.max(5, Math.min(Number(minutes) || 60, 1440));
+    const end = new Date(start.getTime() + dur * 60000);
+    if (opt) cal.createEvent(title, start, end, opt);
+    else cal.createEvent(title, start, end);
   }
   return { ok: true, title: title };
 }
@@ -794,23 +802,41 @@ function getMail_() {
 
 /** メールを既読にする。id があればそのスレッド、all=1 なら受信トレイの未読をすべて（100件ずつ） */
 /* 毎朝のルーチン（claude.ai の「毎朝のGmail確認」）が、ドライブのフォルダ「おうちボード けさのメール」に
-   その日のまとめのテキストファイル（けさのメール YYYY-MM-DD）を作る。いちばん新しいものをボードに出し、7日より古いものはゴミ箱へ。 */
+   その日のまとめのテキストファイル（けさのメール YYYY-MM-DD）を作る。
+   当日分だけ最新1件をボードに表示し、日付が変わった前日以前（および同日の重複）は自動でゴミ箱へ移す。 */
 const BRIEF_FOLDER = 'おうちボード けさのメール';
-function getMailBrief_() {
-  const cache = CacheService.getScriptCache(), hit = cache.get('mailBrief');
-  if (hit) return JSON.parse(hit);
+function briefDateKey_(f) {
+  const m = String(f.getName() || '').match(/(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : Utilities.formatDate(f.getDateCreated(), TZ, 'yyyy-MM-dd');
+}
+function cleanupOldMailBriefs() {
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   const it = DriveApp.getFoldersByName(BRIEF_FOLDER);
-  if (!it.hasNext()) return null;
-  const files = [], fi = it.next().getFiles();
+  if (!it.hasNext()) return { ok: true, trashed: 0, kept: null };
+  const todayFiles = [];
+  let trashed = 0;
+  const fi = it.next().getFiles();
   while (fi.hasNext()) {
     const f0 = fi.next(), mt = String(f0.getMimeType() || '');
-    if (mt === MimeType.GOOGLE_DOCS || mt.indexOf('text/') === 0) files.push(f0);
+    if (mt !== MimeType.GOOGLE_DOCS && mt.indexOf('text/') !== 0) continue;
+    if (briefDateKey_(f0) < today) {
+      f0.setTrashed(true);
+      trashed++;
+    } else {
+      todayFiles.push(f0);
+    }
   }
-  if (!files.length) return null;
-  files.sort((a, b) => b.getDateCreated() - a.getDateCreated());
-  const old = Date.now() - 7 * 86400000;
-  files.slice(1).forEach((f) => { if (f.getDateCreated().getTime() < old) f.setTrashed(true); });
-  const f = files[0];
+  todayFiles.sort((a, b) => b.getDateCreated() - a.getDateCreated());
+  todayFiles.slice(1).forEach((dup) => { dup.setTrashed(true); trashed++; });
+  return { ok: true, trashed: trashed, kept: todayFiles[0] || null };
+}
+function getMailBrief_() {
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const cache = CacheService.getScriptCache(), ck = 'mailBrief:' + today, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const res = cleanupOldMailBriefs();
+  const f = res.kept;
+  if (!f) return null;
   let text = '';
   if (f.getMimeType() === MimeType.GOOGLE_DOCS) {
     try { text = DocumentApp.openById(f.getId()).getBody().getText(); } catch (e) { text = ''; }
@@ -818,7 +844,7 @@ function getMailBrief_() {
     text = f.getBlob().getDataAsString('UTF-8');
   }
   const out = { text: String(text).slice(0, 2000), at: f.getDateCreated().toISOString(), title: f.getName() };
-  cache.put('mailBrief', JSON.stringify(out), 10 * 60);
+  cache.put(ck, JSON.stringify(out), 10 * 60);
   return out;
 }
 
@@ -1458,9 +1484,175 @@ function createWeeklyDoc() {
   return { ok: true, weeklyDoc: info };
 }
 
-/* --- Gemini API アシスタント（無料枠対応・JSON構造化で予定/リマインダー/タスク/支出/タイマーを実行） --- */
+/* --- Gemini API 共通JSON呼び出し --- */
+function geminiJson_(prompt, apiKey) {
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(GEMINI_MODEL) + ':generateContent?key=' + encodeURIComponent(apiKey);
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+    }),
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Gemini API ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+  const j = JSON.parse(res.getContentText());
+  let raw = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0].text) || '{}';
+  raw = String(raw).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  return JSON.parse(raw || '{}');
+}
+
+function clampYmd_(s, fallback) {
+  const str = String(s || '').trim().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(str) ? str : (fallback || '');
+}
+
+function clampLocalDt_(s) {
+  const str = String(s || '').trim().slice(0, 16);
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(str) ? str : '';
+}
+
+function clampEvery_(n) {
+  const v = Math.round(Number(n) || 0);
+  return v > 0 ? Math.min(3650, v) : 0;
+}
+
+/* --- Gemini API 入力欄パース（ときどきやること / 予定 / リマインダー / カウントダウン / タスク / すぐ書く） --- */
+function parseInput_(mode, text) {
+  text = String(text || '').trim().slice(0, 400);
+  if (!text) throw new Error('内容が空です');
+  const apiKey = PROPS_.getProperty('GEMINI_API_KEY');
+  if (!apiKey) return { ok: false, error: 'no_gemini_key' };
+  const m = /^(since|event|remind|countdown|task|quick)$/.test(String(mode || '')) ? String(mode) : 'quick';
+  const now = new Date();
+  const today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+  const nowStr = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm');
+  const dow = DOW.charAt(Number(Utilities.formatDate(now, TZ, 'u')) % 7);
+  const head = 'いまの日時（日本時間）: ' + nowStr + '（' + dow + '曜日）、今日の日付: ' + today + '\n' +
+    'あなたは壁掛けiPad「おうちボード」の入力解析エンジンです。利用者の日本語入力を読み取り、指定されたJSON形式だけを返してください。\n';
+
+  let spec = '';
+  if (m === 'since') {
+    spec = '目的:「ときどきやること」（周期タスク）の登録情報を抽出する。\n' +
+      'JSON形式: {"title":"項目名","every":0,"last_done":"YYYY-MM-DD","unstarted":false}\n' +
+      'ルール:\n' +
+      '- title: 周期や日付の言葉を省いた簡潔なタスク名（例：「キーボードの掃除 半年に一回」→「キーボードの掃除」）。\n' +
+      '- every: 実施周期の日数（整数）。目安: 毎日=1, 1日おき=2, 毎週/週1=7, 隔週/2週間ごと=14, 毎月/月1=30, 隔月/2か月ごと=60, 季節ごと/四半期/3か月ごと=90, 半年ごと/半年に1回=180, 毎年/年1=365。周期の言及がなければ 0。\n' +
+      '- last_done: 前回実施日 YYYY-MM-DD。文中に過去の日時（「3日前にやった」「先週」「11/10にやった」等）があればその日付。「まだやってない」「今日やりたい」「そろそろ」など未実施の明示があり every>0 なら、今日から every 日前の日付にし unstarted=true。日付の言及がなければ今日(' + today + ')にし unstarted=false。';
+  } else if (m === 'event') {
+    spec = '目的: Googleカレンダー予定の登録情報を抽出する。\n' +
+      'JSON形式: {"title":"予定名","start":"YYYY-MM-DDTHH:mm","minutes":60,"all_day":false,"location":""}\n' +
+      'ルール:\n' +
+      '- title: 日時・場所・長さの語を省いた簡潔な予定名。\n' +
+      '- start: 日本時間の開始日時 YYYY-MM-DDTHH:mm。日付が全く読み取れない場合のみ空文字 ""。時刻の指定がなければ all_day=true、start は YYYY-MM-DDT09:00。\n' +
+      '- minutes: 所要時間（分、既定60。「14時から16時」なら120、「30分」なら30）。\n' +
+      '- location: 場所の言及があれば抽出（例：「研究室でゼミ」→"研究室"）。なければ ""。';
+  } else if (m === 'remind') {
+    spec = '目的: 通知つきリマインダーの登録情報を抽出する。\n' +
+      'JSON形式: {"title":"内容","start":"YYYY-MM-DDTHH:mm","minutes":30}\n' +
+      'ルール:\n' +
+      '- title: 日時や「教えて」「リマインドして」等を省いた簡潔な内容。\n' +
+      '- start: 日本時間の通知日時 YYYY-MM-DDTHH:mm。時刻の指定がなければ 09:00。日付も時刻も読み取れない場合のみ ""。\n' +
+      '- minutes: 所要時間（分、既定30）。';
+  } else if (m === 'countdown') {
+    spec = '目的: カウントダウン（大事な予定日までの日数表示）の登録情報を抽出する。\n' +
+      'JSON形式: {"title":"イベント名","date":"YYYY-MM-DD"}\n' +
+      'ルール:\n' +
+      '- title: 日付表現を省いた簡潔な名前。\n' +
+      '- date: 目標日 YYYY-MM-DD。年が省略され今年のその日が過去なら来年。日付が全く読み取れない場合は ""。';
+  } else if (m === 'task') {
+    spec = '目的: Google ToDo（メモ・買い物・やること）の登録情報を抽出する。\n' +
+      'JSON形式: {"items":[{"title":"項目名","due":"YYYY-MM-DD","shopping":false}]}\n' +
+      'ルール:\n' +
+      '- 「牛乳と卵を買う」のように複数項目が並んでいる場合は items に分割する（最大10件）。\n' +
+      '- title: 「〜を買う」「〜をタスクに追加」や締切表現を省いた簡潔な項目名。\n' +
+      '- due: 締切（「金曜までに」等）があれば YYYY-MM-DD、なければ ""。\n' +
+      '- shopping: 買い物リスト向きなら true、それ以外は false。';
+  } else {
+    spec = '目的: 入力内容を最適な1種類に自動分類し、登録情報を抽出する。\n' +
+      'JSON形式: {"kind":"since|event|remind|task|countdown|expense","title":"","every":0,"last_done":"YYYY-MM-DD","unstarted":false,"start":"","minutes":60,"all_day":false,"location":"","due":"","date":"","amount":0,"category":"その他","shopping":false,"items":[]}\n' +
+      '分類ルール:\n' +
+      '- expense: 金額（円・¥など）がある支出。amount に整数、category は 食費|日用品|交通費|研究・書籍|交際・趣味|その他、title に品目/店名。\n' +
+      '- since: 定期的な掃除・交換・お手入れなどの周期タスク（「半年に一回」「14日ごと」「毎月」等）。title, every（半年=180, 季節/3か月=90, 隔月=60, 月=30, 隔週=14, 週=7, 年=365）, last_done（日付の言及があればその日、未実施明示なら今日-every日で unstarted=true、指定なしなら ' + today + '）。\n' +
+      '- countdown: 目標日までのカウントダウン（「カウントダウン」「旅行 12/20」「卒論発表まで」等）。title, date(YYYY-MM-DD)。\n' +
+      '- remind: 指定日時に通知してほしいこと（「〜後に教えて」「リマインド」等）。title, start(YYYY-MM-DDTHH:mm), minutes(既定30)。\n' +
+      '- event: カレンダーの予定（日時が決まった予定・会議・通院・ゼミ等）。title, start(YYYY-MM-DDTHH:mm), minutes(既定60), all_day, location。\n' +
+      '- task: 上記以外のやること・締切タスク・買い物。items 配列に {title, due, shopping} を入れる（複数品目なら分割）。';
+  }
+
+  const out = geminiJson_(head + spec + '\n\n入力: ' + text, apiKey);
+  if (m === 'since') {
+    return {
+      ok: true, ai: true, mode: 'since',
+      title: String(out.title || '').trim().slice(0, 60),
+      every: clampEvery_(out.every),
+      last_done: clampYmd_(out.last_done, today),
+      unstarted: !!out.unstarted,
+    };
+  }
+  if (m === 'event') {
+    return {
+      ok: true, ai: true, mode: 'event',
+      title: String(out.title || '').trim().slice(0, 120),
+      start: clampLocalDt_(out.start),
+      minutes: Math.max(5, Math.min(Number(out.minutes) || 60, 1440)),
+      all_day: !!out.all_day,
+      location: String(out.location || '').trim().slice(0, 120),
+    };
+  }
+  if (m === 'remind') {
+    return {
+      ok: true, ai: true, mode: 'remind',
+      title: String(out.title || '').trim().slice(0, 120),
+      start: clampLocalDt_(out.start),
+      minutes: Math.max(5, Math.min(Number(out.minutes) || 30, 600)),
+    };
+  }
+  if (m === 'countdown') {
+    return {
+      ok: true, ai: true, mode: 'countdown',
+      title: String(out.title || '').trim().slice(0, 60),
+      date: clampYmd_(out.date, ''),
+    };
+  }
+  if (m === 'task') {
+    const rawItems = Array.isArray(out.items) && out.items.length ? out.items : (out.title ? [{ title: out.title, due: out.due, shopping: out.shopping }] : []);
+    const items = rawItems.slice(0, 10).map((it) => ({
+      title: String((it && it.title) || '').trim().slice(0, 120),
+      due: clampYmd_(it && it.due, ''),
+      shopping: !!(it && it.shopping),
+    })).filter((it) => it.title);
+    return { ok: true, ai: true, mode: 'task', items: items };
+  }
+  const kind = /^(since|event|remind|task|countdown|expense)$/.test(String(out.kind || '')) ? String(out.kind) : 'task';
+  const rawItems = Array.isArray(out.items) ? out.items : [];
+  const items = rawItems.slice(0, 10).map((it) => ({
+    title: String((it && it.title) || '').trim().slice(0, 120),
+    due: clampYmd_(it && it.due, ''),
+    shopping: !!(it && it.shopping),
+  })).filter((it) => it.title);
+  return {
+    ok: true, ai: true, mode: 'quick', kind: kind,
+    title: String(out.title || '').trim().slice(0, 120),
+    every: clampEvery_(out.every),
+    last_done: clampYmd_(out.last_done, today),
+    unstarted: !!out.unstarted,
+    start: clampLocalDt_(out.start),
+    minutes: Math.max(5, Math.min(Number(out.minutes) || (kind === 'remind' ? 30 : 60), 1440)),
+    all_day: !!out.all_day,
+    location: String(out.location || '').trim().slice(0, 120),
+    due: clampYmd_(out.due, ''),
+    date: clampYmd_(out.date, ''),
+    amount: Math.max(0, Math.min(10000000, Math.round(Number(out.amount) || 0))),
+    category: String(out.category || 'その他').trim().slice(0, 20) || 'その他',
+    shopping: !!out.shopping,
+    items: items,
+  };
+}
+
+/* --- Gemini API アシスタント（無料枠対応・JSON構造化で予定/リマインダー/タスク/ときどき/カウントダウン/支出/タイマーを実行） --- */
 function sayGemini_(text, apiKey) {
   const now = new Date();
+  const today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
   const context = [
     'いまの日時（日本時間）: ' + Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm') + '（' + DOW.charAt(Number(Utilities.formatDate(now, TZ, 'u')) % 7) + '曜日）',
     safe_(() => dayEventsText_(0)) || '', safe_(() => dayEventsText_(1)) || '',
@@ -1468,32 +1660,30 @@ function sayGemini_(text, apiKey) {
     '未完了メモ: ' + (safe_(getMemos_) || []).filter((m) => !m.done).slice(0, 15).map((m) => m.text).join('、'),
   ].join('\n');
   const prompt = 'あなたは壁掛けiPad「おうちボード」のアシスタントです。利用者のことばを読み取り、次のJSON形式だけで返してください。\n' +
-    '{"reply":"日本語1〜2文の短い返事","actions":[{"type":"reminder|event|task|expense|timer","title":"","start":"YYYY-MM-DDTHH:mm","all_day":false,"due":"YYYY-MM-DD","amount":0,"category":"食費","seconds":0}]}\n' +
-    '質問（予定・天気など）は下の情報だけで reply に答え actions は空配列に。\n\n' + context + '\n\n利用者: ' + text;
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(GEMINI_MODEL) + ':generateContent?key=' + encodeURIComponent(apiKey);
-  const res = UrlFetchApp.fetch(url, {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json' },
-    }),
-  });
-  if (res.getResponseCode() !== 200) throw new Error('Gemini API ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
-  const j = JSON.parse(res.getContentText());
-  const raw = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0].text;
-  const out = JSON.parse(raw || '{}');
+    '{"reply":"日本語1〜2文の短い返事","actions":[{"type":"reminder|event|task|since|countdown|expense|timer","title":"","start":"YYYY-MM-DDTHH:mm","minutes":60,"all_day":false,"location":"","due":"YYYY-MM-DD","every":0,"last_done":"YYYY-MM-DD","unstarted":false,"date":"YYYY-MM-DD","amount":0,"category":"食費","seconds":0}]}\n' +
+    '- since: 「キーボードの掃除 半年に一回」のようなときどきやること（every に周期日数: 半年=180, 3か月=90, 隔月=60, 月=30, 隔週=14, 週=7, 年=365。last_done は指定なければ今日 ' + today + '、未実施明示なら今日-every日で unstarted=true）。\n' +
+    '- countdown: 目標日までのカウントダウン（title と date=YYYY-MM-DD）。\n' +
+    '- 質問（予定・天気など）は下の情報だけで reply に答え actions は空配列に。\n\n' + context + '\n\n利用者: ' + text;
+  const out = geminiJson_(prompt, apiKey);
   const result = { reply: String(out.reply || 'わかりました。'), ai: true };
+  const clientActions = [];
   (out.actions || []).forEach((a) => {
     const title = String(a.title || '').trim();
     if (a.type === 'timer' && a.seconds > 0) result.timer = { seconds: Number(a.seconds), label: title };
     else if (a.type === 'expense' && a.amount > 0) { expenseAdd_(a.amount, a.category || 'その他', title); result.changed = true; }
-    else if (a.type === 'task' && title) { taskAdd_(null, title, a.due || ''); result.changed = true; }
-    else if ((a.type === 'reminder' || a.type === 'event') && title && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(a.start || '')) {
+    else if (a.type === 'task' && title) { taskAdd_(null, title, clampYmd_(a.due, '')); result.changed = true; }
+    else if (a.type === 'since' && title) {
+      clientActions.push({ type: 'since', title: title.slice(0, 60), every: clampEvery_(a.every), last_done: clampYmd_(a.last_done, today), unstarted: !!a.unstarted });
+    } else if (a.type === 'countdown' && title && clampYmd_(a.date, '')) {
+      clientActions.push({ type: 'countdown', title: title.slice(0, 60), date: clampYmd_(a.date, '') });
+    } else if ((a.type === 'reminder' || a.type === 'event') && title && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(a.start || '')) {
       const iso = a.start.slice(0, 16) + ':00+09:00';
-      if (a.type === 'reminder') remind_(title, iso, 30); else event_(title, iso, !!a.all_day, a.start.slice(0, 10));
+      if (a.type === 'reminder') remind_(title, iso, Number(a.minutes || 30));
+      else event_(title, iso, !!a.all_day, a.start.slice(0, 10), Number(a.minutes || 60), a.location);
       result.changed = true;
     }
   });
+  if (clientActions.length) result.clientActions = clientActions;
   return result;
 }
 
